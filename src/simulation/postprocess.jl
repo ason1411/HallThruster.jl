@@ -194,6 +194,46 @@ voltage_eff(sol::Solution) = [voltage_eff(sol, frame) for frame in eachindex(sol
 
 """
     $(TYPEDSIGNATURES)
+Compute the voltage/acceleration efficiency for a specific species at a specific frame.
+Introduced by Brabston 2025 https://doi.org/10.2514/1.B39623
+"""
+function species_voltage_eff(sol::Solution, frame::Integer, species::Symbol)
+    Vd = sol.config.discharge_voltage
+    f = sol.frames[frame]
+    num = 0.0
+    den = 0.0
+
+    if haskey(f.ions, species)
+        for ion in f.ions[species]
+            ui = ion.u[end]
+            ni = ion.n[end]
+            num += ni * (0.5 * ion.m * ui^2 / e)
+            den += ni
+        end
+    end
+
+    if den == 0.0
+        return 0.0
+    end
+
+    V_accel = num / den
+    return V_accel / Vd
+end
+
+# Convenience overload: accept species names as strings
+function species_voltage_eff(sol::Solution, frame::Integer, species::AbstractString)
+    return species_voltage_eff(sol, frame, Symbol(species))
+end
+
+"""
+    $(TYPEDSIGNATURES)
+Compute the species voltage/acceleration efficiency for each frame and species in the solution.
+Introduced by Brabston 2025 https://doi.org/10.2514/1.B39623
+"""
+species_voltage_eff(sol::Solution) = [species_voltage_eff(sol, frame, spec) for frame in eachindex(sol.frames) for spec in keys(sol.config.propellants)]
+
+"""
+    $(TYPEDSIGNATURES)
 Compute the divergence efficiency at a specific frame of a `Solution`.
 """
 function divergence_eff(sol::Solution, frame::Integer)
@@ -274,3 +314,47 @@ end
 Compute the mass utilization efficiency at each frame of a `Solution`.
 """
 mass_eff(sol::Solution) = [mass_eff(sol, frame) for frame in eachindex(sol.frames)]
+
+"""
+    $(TYPEDSIGNATURES)
+Compute the species mass utilization efficiency at a specific frame of a `Solution`.
+Introduced by Brabston 2025 https://doi.org/10.2514/1.B39623
+"""
+function species_mass_eff(sol::Solution, frame, species::Symbol)
+    mass_eff = 0.0
+    f = sol.frames[frame]
+    right_area = f.channel_area[end]
+    # compute species mass flow at exit: neutrals + ions of this species
+    mdot_i = 0.0
+    neutral_mdot = 0.0
+
+    if haskey(f.ions, species)
+        for ion in f.ions[species]
+            mdot_i += ion.m * ion.nu[end] * right_area
+        end
+    end
+
+    if haskey(f.neutrals, species)
+        neutral = f.neutrals[species]
+        neutral_mdot = neutral.m * neutral.nu[end] * right_area
+    end
+
+    mdot = neutral_mdot + mdot_i
+    if mdot == 0.0
+        return 0.0
+    end
+
+    return mdot_i / mdot
+end
+
+# Convenience overload: accept species names as strings
+function species_mass_eff(sol::Solution, frame, species::AbstractString)
+    return species_mass_eff(sol, frame, Symbol(species))
+end
+
+"""
+    $(TYPEDSIGNATURES)
+Compute the species mass utilization efficiency at each frame of a `Solution`.
+Introduced by Brabston 2025 https://doi.org/10.2514/1.B39623
+"""
+species_mass_eff(sol::Solution) = [species_mass_eff(sol, frame, spec) for frame in eachindex(sol.frames) for spec in keys(sol.config.propellants)]

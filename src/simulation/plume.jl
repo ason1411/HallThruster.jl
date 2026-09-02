@@ -33,6 +33,7 @@ end
 function update_plume_geometry!(params)
     (; cache, grid, thruster) = params
     (; channel_area, inner_radius, outer_radius, channel_height, dA_dz, tanδ, Tev, m_eff, dlnA_dz) = cache
+    plume_divergence_scale = params.plume_divergence_scale
 
     L_ch = thruster.geometry.channel_length
     exit_plane_index = max(findfirst(>=(L_ch), grid.cell_centers), 1)
@@ -44,7 +45,7 @@ function update_plume_geometry!(params)
         ui = max(cache.avg_ion_vel[i], thermal_speed)
 
         # Tangent of divergence angle
-        tanδ[i] = clamp(thermal_speed / ui, 0.0, 1.0)
+        tanδ[i] = clamp(plume_divergence_scale * thermal_speed / ui, 0.0, 1.0)
         avg_tan_δ = 0.5 * (tanδ[i] + tanδ[i - 1])
         Δz = grid.cell_centers[i] - grid.cell_centers[i - 1]
         inner_radius[i] = max(0.0, inner_radius[i - 1] - avg_tan_δ * Δz)

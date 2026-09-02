@@ -125,6 +125,10 @@ struct Config{A <: AnomalousTransportModel, TC <: ThermalConductivityModel, W <:
     """
     solve_plume::Bool
     """
+    Scale factor applied to the internally computed plume divergence angle. Values greater than one widen the plume and values less than one narrow it. **Default:** `1.0`.
+    """
+    plume_divergence_scale::Float64
+    """
     Whether the thrust output by HallThruster.jl should include a divergence correction factor of `cos(divergence_angle)`. **Default:** `false`.
     """
     apply_thrust_divergence_correction::Bool
@@ -223,6 +227,7 @@ struct Config{A <: AnomalousTransportModel, TC <: ThermalConductivityModel, W <:
             background_temperature_K = 100.0,
             neutral_ingestion_multiplier = 1.0,
             solve_plume = false,
+            plume_divergence_scale = 1.0,
             apply_thrust_divergence_correction = false,
             electron_plume_loss_scale = 1.0,
             magnetic_field_scale::Float64 = 1.0,
@@ -386,6 +391,7 @@ struct Config{A <: AnomalousTransportModel, TC <: ThermalConductivityModel, W <:
             background_temperature_K,
             neutral_ingestion_multiplier,
             solve_plume,
+            plume_divergence_scale,
             apply_thrust_divergence_correction,
             electron_plume_loss_scale,
             magnetic_field_scale,
@@ -474,6 +480,7 @@ function params_from_config(config)
         ion_wall_losses = config.ion_wall_losses,
         wall_loss_scale = wall_loss_scale(config.wall_loss_model),
         plume_loss_scale = config.electron_plume_loss_scale,
+        plume_divergence_scale = config.plume_divergence_scale,
         anom_smoothing_iters = config.anom_smoothing_iters,
         discharge_voltage = config.discharge_voltage,
         filter_circuit = config.filter_circuit,
