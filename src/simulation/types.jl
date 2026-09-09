@@ -129,6 +129,7 @@ Base.@kwdef mutable struct SimulationParameters{S <: SimParams, C <: NamedTuple}
     ingestion_flow_rates::Vector{Float64}
     ion_wall_losses::Bool
     wall_loss_scale::Float64
+    plume_divergence_scale::Float64
     plume_loss_scale::Float64
     last_wall_cell::Int
     anom_smoothing_iters::Int
