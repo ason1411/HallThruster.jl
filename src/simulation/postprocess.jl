@@ -368,10 +368,9 @@ grid point of a `Solution`.
 The current is computed from the local ion density, ion velocity,
 charge state, and channel area:
 
-    I = q * n * u * A
+    I = Z * e * nu * A
 
-where `q` is the ion charge in coulombs, `n` is number density in m⁻³,
-`u` is axial ion velocity in m/s, and `A` is the local channel/plume
+where `Z*e` is the ion charge in coulombs, `nu` is the number flux in [1/m^2*s], and `A` is the local channel/plume
 area in m².
 
 For species with multiple charge states, the current contributions
@@ -412,7 +411,7 @@ function species_current(
         # HallThruster Ion type if different.
         Z = ion.Z
 
-        current += Z * ion.nu[gridpoint] * area
+        current += Z * e * ion.nu[gridpoint] * area
     end
 
     return current
