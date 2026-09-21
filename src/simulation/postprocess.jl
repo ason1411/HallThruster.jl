@@ -358,3 +358,77 @@ Compute the species mass utilization efficiency at each frame of a `Solution`.
 Introduced by Brabston 2025 https://doi.org/10.2514/1.B39623
 """
 species_mass_eff(sol::Solution) = [species_mass_eff(sol, frame, spec) for frame in eachindex(sol.frames) for spec in keys(sol.config.propellants)]
+
+"""
+    $(TYPEDSIGNATURES)
+
+Compute the electrical current of a species at a specific frame and
+grid point of a `Solution`.
+
+The current is computed from the local ion density, ion velocity,
+charge state, and channel area:
+
+    I = q * n * u * A
+
+where `q` is the ion charge in coulombs, `n` is number density in m⁻³,
+`u` is axial ion velocity in m/s, and `A` is the local channel/plume
+area in m².
+
+For species with multiple charge states, the current contributions
+from all ion charge states are summed.
+
+Arguments
+---------
+sol
+    HallThruster solution.
+frame
+    Frame index in `sol.frames`.
+gridpoint
+    Grid-point index.
+species
+    Species symbol.
+
+Returns
+-------
+Float64
+    Species current in amperes at the specified grid point.
+"""
+function species_current(
+    sol::Solution,
+    frame,
+    gridpoint::Integer,
+    species::Symbol,
+)
+    f = sol.frames[frame]
+
+    haskey(f.ions, species) || return 0.0
+
+    area = f.channel_area[gridpoint]
+
+    current = 0.0
+
+    for ion in f.ions[species]
+        # Replace `ion.q` with the actual charge field name used by the
+        # HallThruster Ion type if different.
+        q = ion.q
+
+        current += q * ion.nu[gridpoint] * area
+    end
+
+    return current
+end
+
+# Convenience overload: species names as strings
+function species_current(
+    sol::Solution,
+    frame,
+    gridpoint::Integer,
+    species::AbstractString,
+)
+    return species_current(
+        sol,
+        frame,
+        gridpoint,
+        Symbol(species),
+    )
+end
