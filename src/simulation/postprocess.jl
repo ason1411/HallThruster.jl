@@ -410,9 +410,9 @@ function species_current(
     for ion in f.ions[species]
         # Replace `ion.q` with the actual charge field name used by the
         # HallThruster Ion type if different.
-        q = ion.q
+        Z = ion.Z
 
-        current += q * ion.nu[gridpoint] * area
+        current += Z * ion.nu[gridpoint] * area
     end
 
     return current
