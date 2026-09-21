@@ -231,7 +231,57 @@ Compute the species voltage/acceleration efficiency for each frame and species i
 Introduced by Brabston 2025 https://doi.org/10.2514/1.B39623
 """
 species_voltage_eff(sol::Solution) = [species_voltage_eff(sol, frame, spec) for frame in eachindex(sol.frames) for spec in keys(sol.config.propellants)]
+"""
+    $(TYPEDSIGNATURES)
+Compute the species acceleration voltage for a specific species
+at a specific frame of a `Solution`.
 
+The acceleration voltage is computed from the density-weighted
+ion kinetic energy at the right boundary:
+
+    V_acc = sum(n_i * m_i * u_i^2 / (2e)) / sum(n_i)
+
+where the sum is over all charge states of the specified species.
+"""
+function species_accel_voltage(
+    sol::Solution,
+    frame::Integer,
+    species::Symbol,
+)
+    f = sol.frames[frame]
+
+    num = 0.0
+    den = 0.0
+
+    if haskey(f.ions, species)
+        for ion in f.ions[species]
+            ui = ion.u[end]
+            ni = ion.n[end]
+
+            num += ni * (0.5 * ion.m * ui^2 / e)
+            den += ni
+        end
+    end
+
+    if den == 0.0
+        return 0.0
+    end
+
+    return num / den
+end
+
+# Convenience overload: accept species names as strings
+function species_accel_voltage(
+    sol::Solution,
+    frame::Integer,
+    species::AbstractString,
+)
+    return species_accel_voltage(
+        sol,
+        frame,
+        Symbol(species),
+    )
+end
 """
     $(TYPEDSIGNATURES)
 Compute the divergence efficiency at a specific frame of a `Solution`.
